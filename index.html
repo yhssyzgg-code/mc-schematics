@@ -233,6 +233,98 @@
       background: rgba(255, 255, 255, 0.04);
     }
 
+    .btn-preview {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
+    .btn-preview:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+    }
+
+    .preview-modal {
+      width: min(100vw, 100%);
+      height: min(100dvh, 100%);
+      max-width: 100vw;
+      max-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: #0b1020;
+      color: var(--text);
+    }
+
+    .preview-modal[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .preview-modal:modal {
+      overscroll-behavior: contain;
+    }
+
+    .preview-modal::backdrop {
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(6px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #111827;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .preview-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .preview-bar form {
+      margin: 0;
+    }
+
+    .preview-bar .btn {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-close {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .btn-close:hover {
+      background: #dc2626;
+    }
+
+    .preview-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #0b1020;
+    }
+
     .empty {
       text-align: center;
       padding: 48px 20px;
@@ -292,7 +384,7 @@
         <h1>Minecraft 投影文件分享</h1>
         <span class="badge-count" id="countBadge">0 个投影</span>
       </div>
-      <p class="subtitle">支持 Litematica (.litematic) / WorldEdit (.schem / .schematic) 直接点击下载，无广告、免登录。</p>
+      <p class="subtitle">支持 Litematica (.litematic) / WorldEdit (.schem / .schematic) 站内 3D 交互预览与一键下载，无广告、免登录。</p>
     </header>
 
     <div class="toolbar">
@@ -309,9 +401,22 @@
     <main class="list" id="fileList"></main>
 
     <footer>
-      托管于 Cloudflare Pages · 下载后放入游戏目录 <code>schematics/</code> 即可在 Litematica 中加载
+      托管于 Cloudflare Pages · 下载后放入游戏目录 <code>schematics/</code> 即可在 Litematica 中加载 · 3D 查看器基于 <a href="https://github.com/albertchen857/Litematica-viewer" target="_blank" rel="noopener" style="color: inherit;">Litematica-viewer</a>（AGPL-3.0）
     </footer>
   </div>
+
+  <dialog class="preview-modal" id="previewModal" aria-labelledby="previewTitle">
+    <div class="preview-bar">
+      <h1 class="preview-title" id="previewTitle">3D 投影预览</h1>
+      <div class="preview-bar-actions">
+        <a class="btn btn-secondary" id="previewOpenNew" href="viewer/" target="_blank" rel="noopener">新窗口打开</a>
+        <form method="dialog">
+          <button type="submit" class="btn btn-close" autofocus>关闭预览</button>
+        </form>
+      </div>
+    </div>
+    <iframe class="preview-frame" id="previewFrame" title="3D 投影预览" src="about:blank"></iframe>
+  </dialog>
 
   <div class="toast" id="toast">已复制下载直链</div>
 
@@ -320,7 +425,7 @@
     // 在这里维护你的投影文件列表：
     // 1. 把投影文件放到同级的 files/ 文件夹里
     // 2. 按下面的格式添加或修改条目即可（可直接删掉示例条目）
-    // =========================================================================        // <SCHEMATICS_START>
+    // =========================================================================            // <SCHEMATICS_START>
     const SCHEMATICS = [
         {
             "name":  "12 速混杂无残留",
@@ -591,6 +696,31 @@
     const countBadgeEl = document.getElementById("countBadge");
     const searchInputEl = document.getElementById("searchInput");
     const toastEl = document.getElementById("toast");
+    const previewModalEl = document.getElementById("previewModal");
+    const previewFrameEl = document.getElementById("previewFrame");
+    const previewTitleEl = document.getElementById("previewTitle");
+    const previewOpenNewEl = document.getElementById("previewOpenNew");
+    const PREVIEW_EXTS = new Set([".litematic", ".schem", ".schematic", ".nbt", ".mcstructure"]);
+
+    function openPreview(name, encodedHref) {
+      if (window.location.protocol === "file:") {
+        showToast("本地请通过 HTTP 服务打开以启用 3D 预览");
+        return;
+      }
+      const fileUrl = new URL(encodedHref, window.location.href).href;
+      const viewerUrl = `viewer/index.html?lang=zh_CN&url=${encodeURIComponent(fileUrl)}`;
+      previewTitleEl.textContent = `3D 预览：${name}`;
+      previewOpenNewEl.href = viewerUrl;
+      previewFrameEl.src = viewerUrl;
+      if (!previewModalEl.open) {
+        previewModalEl.showModal();
+      }
+    }
+
+    previewModalEl.addEventListener("close", () => {
+      previewModalEl.returnValue = "";
+      previewFrameEl.src = "about:blank";
+    });
 
     function getExt(path) {
       const idx = path.lastIndexOf(".");
@@ -672,6 +802,7 @@
             </div>
           </div>
           <div class="actions">
+            ${PREVIEW_EXTS.has(ext) ? `<button type="button" class="btn btn-preview preview-btn">3D 预览</button>` : ""}
             <button type="button" class="btn btn-secondary copy-btn">复制直链</button>
             <a class="btn btn-primary dl-btn" download>一键下载</a>
           </div>
@@ -684,6 +815,13 @@
         if (item.desc) card.querySelector(".desc").textContent = item.desc;
         card.querySelector(".fname").textContent = `文件名：${fileName}`;
         if (item.size) card.querySelector(".fsize").textContent = `大小：${item.size}`;
+
+        const previewBtn = card.querySelector(".preview-btn");
+        if (previewBtn) {
+          previewBtn.addEventListener("click", () => {
+            openPreview(item.name || fileName, encodedHref);
+          });
+        }
 
         const dlBtn = card.querySelector(".dl-btn");
         dlBtn.href = encodedHref;
