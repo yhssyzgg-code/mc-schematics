@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC 投影文件分享站</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #171f27;
+      --surface-hover: #1d2732;
+      --border: #263240;
+      --text: #e7edf3;
+      --muted: #8fa1b3;
+      --accent: #34d399;
+      --accent-hover: #10b981;
+      --accent-soft: rgba(52, 211, 153, 0.14);
+      --tag-bg: #222e3c;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-count {
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      flex: 1 1 240px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: #3a4b5e;
+    }
+
+    .filter-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .card:hover {
+      background: var(--surface-hover);
+      border-color: #334355;
+    }
+
+    .info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .name {
+      font-size: 1.08rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .tag {
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--tag-bg);
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .tag.ext {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .desc {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .meta {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #6f8295;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #062118;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      border-color: #4a5e73;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: #607285;
+      font-size: 0.82rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1f2b37;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .actions {
+        width: 100%;
+      }
+      .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-row">
+        <h1>Minecraft 投影文件分享</h1>
+        <span class="badge-count" id="countBadge">0 个投影</span>
+      </div>
+      <p class="subtitle">支持 Litematica (.litematic) / WorldEdit (.schem / .schematic) 直接点击下载，无广告、免登录。</p>
+    </header>
+
+    <div class="toolbar">
+      <input
+        type="search"
+        id="searchInput"
+        class="search-box"
+        placeholder="搜索投影名称、说明或 MC 版本..."
+        autocomplete="off"
+      />
+      <div class="filters" id="filterGroup"></div>
+    </div>
+
+    <main class="list" id="fileList"></main>
+
+    <footer>
+      托管于 Cloudflare Pages · 下载后放入游戏目录 <code>schematics/</code> 即可在 Litematica 中加载
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">已复制下载直链</div>
+
+  <script>
+    // =========================================================================
+    // 在这里维护你的投影文件列表：
+    // 1. 把投影文件放到同级的 files/ 文件夹里
+    // 2. 按下面的格式添加或修改条目即可（可直接删掉示例条目）
+    // =========================================================================        // <SCHEMATICS_START>
+    const SCHEMATICS = [
+        {
+            "name":  "12 速混杂无残留",
+            "file":  "files/12速混杂无残留（作者：camphorwood）.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "3.18 KB",
+            "desc":  "作者：camphorwood"
+        },
+        {
+            "name":  "1wt 16GT+ MIS V2",
+            "file":  "files/1wt_16GT+MIS_V2_by_tuzier.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "1.70 KB",
+            "desc":  "作者：tuzier"
+        },
+        {
+            "name":  "6 倍速混杂打包机",
+            "file":  "files/6倍速混杂打包机-萌萌的小公主.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "1.61 KB",
+            "desc":  "作者：萌萌的小公主"
+        },
+        {
+            "name":  "打包机 6 倍速混杂 + 8gt 刷沙机收集",
+            "file":  "files/打包机6倍速混杂+8gt刷沙机收集.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "5.81 KB",
+            "desc":  "6 倍速混杂打包与 8gt 刷沙机收集一体"
+        },
+        {
+            "name":  "打包机分类 4 倍速",
+            "file":  "files/打包机分类4倍速-Acelice.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "1.60 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "打包机混杂 6 倍速",
+            "file":  "files/打包机混杂6倍速-Acelice.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "1.36 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "打包机混杂伪 12 倍速",
+            "file":  "files/打包机混杂伪12倍速-Acelice.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "2.12 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "简易盒子首位白名单",
+            "file":  "files/简易盒子首位白名单 by Ay_2E47.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "2.60 KB",
+            "desc":  "作者：Ay_2E47"
+        },
+        {
+            "name":  "曼波 MIS v2.02 (XianyuMISv2 Revisited)",
+            "file":  "files/曼波mis_v2.02_XianyuMISv2_revisited.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "64.66 KB",
+            "desc":  "多物品分类存储系统 (MIS v2.02)"
+        },
+        {
+            "name":  "首位白名单",
+            "file":  "files/首位白名单-Acelice.litematic",
+            "category":  "打包与存储",
+            "mcVersion":  "",
+            "size":  "2.52 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "熔炉组 1280",
+            "file":  "files/熔炉组1280-Acelice.litematic",
+            "category":  "熔炉与烧炼",
+            "mcVersion":  "",
+            "size":  "32.24 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "熔炉组 1280（三区块）",
+            "file":  "files/熔炉组1280三区块-Acelice.litematic",
+            "category":  "熔炉与烧炼",
+            "mcVersion":  "",
+            "size":  "53.35 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "熔炉组 32 倍速",
+            "file":  "files/熔炉组32倍速-萌萌de小公举.litematic",
+            "category":  "熔炉与烧炼",
+            "mcVersion":  "",
+            "size":  "3.14 KB",
+            "desc":  "作者：萌萌de小公举"
+        },
+        {
+            "name":  "熔炉组 320（三区块）",
+            "file":  "files/熔炉组320三区块-Acelice.litematic",
+            "category":  "熔炉与烧炼",
+            "mcVersion":  "",
+            "size":  "12.47 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "村民交易所压缩型 3",
+            "file":  "files/村民交易所压缩型3.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "12.16 KB",
+            "desc":  "压缩型村民交易所"
+        },
+        {
+            "name":  "骨粉机苔藓双核 7.4k",
+            "file":  "files/骨粉机苔藓双核7.4k-两幺六.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "5.78 KB",
+            "desc":  "作者：两幺六"
+        },
+        {
+            "name":  "潜影贝农场",
+            "file":  "files/潜影贝农场-balllight_xy.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "8.60 KB",
+            "desc":  "作者：balllight_xy"
+        },
+        {
+            "name":  "树场生炸（DKH 版）",
+            "file":  "files/树场生炸-DKH\u0026萌萌de小公举.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "2.24 KB",
+            "desc":  "作者：DKH \u0026 萌萌de小公举"
+        },
+        {
+            "name":  "树场生炸（灵启版）",
+            "file":  "files/树场生炸-灵启\u0026萌萌de小公举.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "1.70 KB",
+            "desc":  "作者：灵启 \u0026 萌萌de小公举"
+        },
+        {
+            "name":  "刷怪塔寻路通道",
+            "file":  "files/刷怪塔寻路通道-黑山大叔.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "11.01 KB",
+            "desc":  "作者：黑山大叔"
+        },
+        {
+            "name":  "刷怪塔炸怪沼泽",
+            "file":  "files/刷怪塔炸怪沼泽-黑山大叔.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "6.24 KB",
+            "desc":  "作者：黑山大叔"
+        },
+        {
+            "name":  "刷怪塔沼泽",
+            "file":  "files/刷怪塔沼泽-黑山大叔.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "9.63 KB",
+            "desc":  "作者：黑山大叔"
+        },
+        {
+            "name":  "刷铁机四核钟",
+            "file":  "files/刷铁机四核钟-balllight_xy.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "5.07 KB",
+            "desc":  "作者：balllight_xy"
+        },
+        {
+            "name":  "小麦机 3 宽 2w",
+            "file":  "files/小麦机3宽2w-Acelice.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "1.40 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "猪人塔交易金块合成一体 1.7k",
+            "file":  "files/猪人塔交易金块合成一体1.7k-黑山大叔.litematic",
+            "category":  "刷怪与农场",
+            "mcVersion":  "",
+            "size":  "16.37 KB",
+            "desc":  "作者：黑山大叔"
+        },
+        {
+            "name":  "地毯复制机 320",
+            "file":  "files/地毯复制机320.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "1.94 KB",
+            "desc":  "320 级地毯复制机"
+        },
+        {
+            "name":  "地毯机 320",
+            "file":  "files/地毯机320.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "1.26 KB",
+            "desc":  "320 级地毯机"
+        },
+        {
+            "name":  "三向轰炸机",
+            "file":  "files/三向轰炸机-火弦月.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "852 B",
+            "desc":  "作者：火弦月"
+        },
+        {
+            "name":  "刷沙机动量 7gt 164k",
+            "file":  "files/刷沙机动量7gt164k-bread.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "2.00 KB",
+            "desc":  "作者：bread"
+        },
+        {
+            "name":  "刷石机开荒",
+            "file":  "files/刷石机开荒.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "1.11 KB",
+            "desc":  "开荒用基础刷石机"
+        },
+        {
+            "name":  "刷石机一筒岩浆生炸 6w",
+            "file":  "files/刷石机一筒岩浆生炸6w-Acelice.litematic",
+            "category":  "刷石刷沙与复制",
+            "mcVersion":  "",
+            "size":  "6.17 KB",
+            "desc":  "作者：Acelice"
+        },
+        {
+            "name":  "Unnamed（未命名投影）",
+            "file":  "files/Unnamed.litematic",
+            "category":  "其他",
+            "mcVersion":  "",
+            "size":  "2.13 KB",
+            "desc":  "未命名投影文件"
+        }
+    ];
+    // <SCHEMATICS_END>
+
+    const state = {
+      query: "",
+      category: "全部"
+    };
+
+    const fileListEl = document.getElementById("fileList");
+    const filterGroupEl = document.getElementById("filterGroup");
+    const countBadgeEl = document.getElementById("countBadge");
+    const searchInputEl = document.getElementById("searchInput");
+    const toastEl = document.getElementById("toast");
+
+    function getExt(path) {
+      const idx = path.lastIndexOf(".");
+      return idx >= 0 ? path.slice(idx).toLowerCase() : "";
+    }
+
+    function safeEncodePath(path) {
+      return path.split("/").map(encodeURIComponent).join("/");
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function renderFilters() {
+      const categories = ["全部", ...new Set(SCHEMATICS.map(item => item.category || "未分类"))];
+      filterGroupEl.innerHTML = "";
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "filter-btn" + (state.category === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          state.category = cat;
+          renderFilters();
+          renderList();
+        });
+        filterGroupEl.appendChild(btn);
+      });
+    }
+
+    function renderList() {
+      const q = state.query.trim().toLowerCase();
+      const filtered = SCHEMATICS.filter(item => {
+        const catOk = state.category === "全部" || (item.category || "未分类") === state.category;
+        if (!catOk) return false;
+        if (!q) return true;
+        const haystack = [item.name, item.desc, item.mcVersion, item.file, item.category]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+
+      countBadgeEl.textContent = `${filtered.length} / ${SCHEMATICS.length} 个投影`;
+      fileListEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "没有找到匹配的投影文件，换个关键词或分类试试。";
+        fileListEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const encodedHref = safeEncodePath(item.file);
+        const fileName = item.file.split("/").pop();
+        const ext = getExt(fileName);
+
+        const card = document.createElement("article");
+        card.className = "card";
+
+        card.innerHTML = `
+          <div class="info">
+            <div class="name-row">
+              <span class="name"></span>
+              ${ext ? `<span class="tag ext"></span>` : ""}
+              ${item.mcVersion ? `<span class="tag ver"></span>` : ""}
+              ${item.category ? `<span class="tag cat"></span>` : ""}
+            </div>
+            ${item.desc ? `<p class="desc"></p>` : ""}
+            <div class="meta">
+              <span class="fname"></span>
+              ${item.size ? `<span class="fsize"></span>` : ""}
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary copy-btn">复制直链</button>
+            <a class="btn btn-primary dl-btn" download>一键下载</a>
+          </div>
+        `;
+
+        card.querySelector(".name").textContent = item.name || fileName;
+        if (ext) card.querySelector(".ext").textContent = ext;
+        if (item.mcVersion) card.querySelector(".ver").textContent = `MC ${item.mcVersion}`;
+        if (item.category) card.querySelector(".cat").textContent = item.category;
+        if (item.desc) card.querySelector(".desc").textContent = item.desc;
+        card.querySelector(".fname").textContent = `文件名：${fileName}`;
+        if (item.size) card.querySelector(".fsize").textContent = `大小：${item.size}`;
+
+        const dlBtn = card.querySelector(".dl-btn");
+        dlBtn.href = encodedHref;
+        dlBtn.setAttribute("download", fileName);
+
+        card.querySelector(".copy-btn").addEventListener("click", async () => {
+          const fullUrl = new URL(encodedHref, window.location.href).href;
+          try {
+            await navigator.clipboard.writeText(fullUrl);
+            showToast("已复制下载直链");
+          } catch {
+            prompt("请手动复制下载直链：", fullUrl);
+          }
+        });
+
+        fileListEl.appendChild(card);
+      });
+    }
+
+    searchInputEl.addEventListener("input", e => {
+      state.query = e.target.value;
+      renderList();
+    });
+
+    renderFilters();
+    renderList();
+  </script>
+</body>
+</html>
